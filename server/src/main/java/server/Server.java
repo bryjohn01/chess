@@ -22,6 +22,7 @@ import service.GameService;
 import handler.CreateGameHandler;
 import handler.JoinGameHandler;
 import dataaccess.DataAccessException;
+import handler.WebSocketHandler;
 
 public class Server {
 
@@ -81,6 +82,9 @@ public class Server {
         // Join game handler
         JoinGameHandler joinGameHandler = new JoinGameHandler(gameService);
 
+        // WebSocket handler
+        WebSocketHandler webSocketHandler = new WebSocketHandler();
+
         // Clear Database
         javalin.delete("/db", clearHandler::clear);
 
@@ -101,6 +105,11 @@ public class Server {
 
         // Join game
         javalin.put("/game", joinGameHandler::joinGame);
+
+        // WebSocket gameplay
+        javalin.ws("/ws", ws -> {
+            ws.onMessage(webSocketHandler::onMessage);
+        });
     }
 
     public int run(int desiredPort) {
