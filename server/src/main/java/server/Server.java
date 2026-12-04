@@ -109,6 +109,7 @@ public class Server {
         // WebSocket gameplay
         javalin.ws("/ws", ws -> {
             ws.onMessage(webSocketHandler::onMessage);
+            ws.onClose(webSocketHandler::onClose);
         });
     }
 
