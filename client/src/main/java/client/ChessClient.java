@@ -6,8 +6,14 @@ import chess.ChessBoard;
 import chess.ChessGame;
 import ui.ChessBoardRenderer;
 import java.util.List;
+import chess.ChessGame;
+import websocket.ServerMessageObserver;
+import websocket.messages.ServerMessage;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+import websocket.messages.ErrorMessage;
 
-public class ChessClient {
+public class ChessClient implements ServerMessageObserver {
 
     private final Scanner scanner = new Scanner(System.in);
     private boolean running = true;
@@ -15,15 +21,32 @@ public class ChessClient {
     private final ServerFacade facade = new ServerFacade(8080);
     private AuthData currentUser;
 
+    private Integer currentGameID;
+    private volatile ChessGame currentGame;
+    private ChessGame.TeamColor playerColor;
+
     public void run() {
         System.out.println("♕ Welcome to CS 240 Chess!");
         System.out.println("Type 'help' to see available commands.");
 
         while (running) {
-            String state = isLoggedIn() ? "POSTLOGIN" : "PRELOGIN";
+            String state;
+
+            if (isInGame()) {
+                state = "GAMEPLAY";
+            } else if (isLoggedIn()) {
+                state = "POSTLOGIN";
+            } else {
+                state = "PRELOGIN";
+            }
+
             System.out.print("\n[" + state + "] >>> ");
             String input = scanner.nextLine().trim().toLowerCase();
 
+            if (isInGame()) {
+                handleGameplayCommand(input);
+                continue;
+            }
 
             switch (input) {
                 case "help" -> showHelp();
@@ -277,33 +300,36 @@ public class ChessClient {
             System.out.println("Selected game: " + selectedGame.gameName());
 
             System.out.print("Choose your color (WHITE/BLACK): ");
-            String playerColor = scanner.nextLine().trim().toUpperCase();
+            String selectedColor = scanner.nextLine().trim().toUpperCase();
 
-            if (!playerColor.equals("WHITE") && !playerColor.equals("BLACK")) {
+            if (!selectedColor.equals("WHITE") && !selectedColor.equals("BLACK")) {
                 System.out.println("Invalid color. Please choose WHITE or BLACK.");
                 return;
             }
 
             facade.joinGame(
                     currentUser.authToken(),
-                    playerColor,
+                    selectedColor,
                     selectedGame.gameID()
             );
 
             System.out.println("Successfully joined the game!");
             System.out.println("Game: " + selectedGame.gameName());
-            System.out.println("Playing as: " + playerColor);
+            System.out.println("Playing as: " + selectedColor);
 
-            ChessBoard board = new ChessBoard();
-            board.resetBoard();
+            currentGameID = selectedGame.gameID();
+            playerColor = ChessGame.TeamColor.valueOf(selectedColor);
 
-            ChessBoardRenderer renderer = new ChessBoardRenderer();
-            renderer.drawBoard(
-                    board,
-                    ChessGame.TeamColor.valueOf(playerColor)
+            facade.connectToGame(
+                    currentUser.authToken(),
+                    currentGameID,
+                    this
             );
 
         } catch (Exception e) {
+            currentGameID = null;
+            currentGame = null;
+            playerColor = null;
             System.out.println(e.getMessage());
         }
     }
@@ -321,18 +347,81 @@ public class ChessClient {
 
             System.out.println("Observing game: " + selectedGame.gameName());
 
-            ChessBoard board = new ChessBoard();
-            board.resetBoard();
+            currentGameID = selectedGame.gameID();
+            playerColor = null;
 
-            ChessBoardRenderer renderer = new ChessBoardRenderer();
-            renderer.drawBoard(board, ChessGame.TeamColor.WHITE);
+            facade.connectToGame(
+                    currentUser.authToken(),
+                    currentGameID,
+                    this
+            );
 
         } catch (Exception e) {
+            currentGameID = null;
+            currentGame = null;
+            playerColor = null;
             System.out.println(e.getMessage());
         }
     }
 
     private boolean isLoggedIn() {
         return currentUser != null;
+    }
+
+    private boolean isInGame() {
+        return currentGameID != null;
+    }
+
+    @Override
+    public void notify(ServerMessage message) {
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadGame = (LoadGameMessage) message;
+                currentGame = loadGame.getGame();
+
+                System.out.println();
+                redrawBoard();
+                System.out.print("\n[GAMEPLAY] >>> ");
+            }
+            case NOTIFICATION -> {
+                NotificationMessage notification =
+                        (NotificationMessage) message;
+                System.out.println("\n" + notification.getMessage());
+            }
+            case ERROR -> {
+                ErrorMessage error = (ErrorMessage) message;
+                System.out.println("\n" + error.getErrorMessage());
+            }
+        }
+    }
+
+    private void handleGameplayCommand(String input) {
+        switch (input) {
+            case "help" -> System.out.println(
+                    "Available commands: help, redraw, move, leave, resign, highlight"
+            );
+
+            case "redraw" -> redrawBoard();
+
+            default -> System.out.println(
+                    "Unknown gameplay command. Type 'help' for available commands."
+            );
+        }
+    }
+
+    private void redrawBoard() {
+        ChessGame game = currentGame;
+
+        if (game == null) {
+            System.out.println("Game state is not available yet.");
+            return;
+        }
+
+        ChessGame.TeamColor perspective = playerColor == null
+                ? ChessGame.TeamColor.WHITE
+                : playerColor;
+
+        ChessBoardRenderer renderer = new ChessBoardRenderer();
+        renderer.drawBoard(game.getBoard(), perspective);
     }
 }
