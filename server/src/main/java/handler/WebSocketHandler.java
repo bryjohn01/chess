@@ -66,7 +66,7 @@ public class WebSocketHandler {
                             ctx.message(), MakeMoveCommand.class);
                     makeMove(ctx, auth, game, moveCommand);
                 }
-                case LEAVE -> System.out.println("LEAVE received");
+                case LEAVE -> leave(ctx, auth, game);
                 case RESIGN -> System.out.println("RESIGN received");
             }
         } catch (com.google.gson.JsonParseException e) {
@@ -205,5 +205,28 @@ public class WebSocketHandler {
         }
 
         return null;
+    }
+
+    private void leave(WsMessageContext ctx, AuthData auth, GameData game)
+            throws DataAccessException {
+
+        ChessGame.TeamColor playerColor = getPlayerColor(auth, game);
+
+        if (playerColor == ChessGame.TeamColor.WHITE) {
+            gameDAO.updateGame(new GameData(
+                    game.gameID(), null, game.blackUsername(),
+                    game.gameName(), game.game()));
+        } else if (playerColor == ChessGame.TeamColor.BLACK) {
+            gameDAO.updateGame(new GameData(
+                    game.gameID(), game.whiteUsername(), null,
+                    game.gameName(), game.game()));
+        }
+
+        connections.remove(game.gameID(), ctx);
+
+        NotificationMessage notification = new NotificationMessage(
+                auth.username() + " left the game");
+
+        connections.broadcast(game.gameID(), notification, ctx);
     }
 }
