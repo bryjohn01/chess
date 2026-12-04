@@ -30,7 +30,7 @@ public class WebSocketHandler {
         this.gameDAO = gameDAO;
     }
 
-    public void onMessage(WsMessageContext ctx) {
+    public synchronized void onMessage(WsMessageContext ctx) {
         try {
             UserGameCommand command = gson.fromJson(
                     ctx.message(), UserGameCommand.class);

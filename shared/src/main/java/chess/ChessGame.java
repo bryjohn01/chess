@@ -133,7 +133,7 @@ public class ChessGame {
             return false;
         }
 
-        return hasLegalMoves(teamColor);
+        return hasNoLegalMoves(teamColor);
     }
 
     /**
@@ -148,7 +148,7 @@ public class ChessGame {
             return false;
         }
 
-        return hasLegalMoves(teamColor);
+        return hasNoLegalMoves(teamColor);
     }
 
     /**
@@ -230,7 +230,7 @@ public class ChessGame {
         return false;
     }
 
-    private boolean hasLegalMoves(TeamColor teamColor) {
+    private boolean hasNoLegalMoves(TeamColor teamColor) {
         for (int row = 1; row <= 8; row++) {
             for (int col = 1; col <= 8; col++) {
                 ChessPosition position = new ChessPosition(row, col);
