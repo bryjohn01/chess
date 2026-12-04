@@ -4,19 +4,25 @@ package client;
 import com.google.gson.Gson;
 import model.AuthData;
 import model.UserData;
-
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
+import websocket.WebSocketCommunicator;
+import websocket.ServerMessageObserver;
+import websocket.commands.UserGameCommand;
+import websocket.commands.MakeMoveCommand;
+import chess.ChessMove;
+import jakarta.websocket.DeploymentException;
 
 public class ServerFacade {
 
     private final String serverUrl;
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final Gson gson = new Gson();
+    private WebSocketCommunicator webSocket;
 
     public ServerFacade(int port) {
         this.serverUrl = "http://localhost:" + port;
@@ -183,6 +189,49 @@ public class ServerFacade {
         };
 
         throw new Exception("Join game failed: " + message);
+    }
+
+    public void connectToGame(String authToken, int gameID,
+                              ServerMessageObserver observer)
+            throws DeploymentException, IOException {
+        webSocket = new WebSocketCommunicator(serverUrl, observer);
+
+        UserGameCommand command = new UserGameCommand(
+                UserGameCommand.CommandType.CONNECT,
+                authToken,
+                gameID);
+
+        webSocket.send(command);
+    }
+
+    public void makeMove(String authToken, int gameID,
+                         ChessMove move) throws IOException {
+        MakeMoveCommand command = new MakeMoveCommand(
+                authToken, gameID, move);
+
+        webSocket.send(command);
+    }
+
+    public void leaveGame(String authToken, int gameID)
+            throws IOException {
+        UserGameCommand command = new UserGameCommand(
+                UserGameCommand.CommandType.LEAVE,
+                authToken,
+                gameID);
+
+        webSocket.send(command);
+        webSocket.close();
+        webSocket = null;
+    }
+
+    public void resignGame(String authToken, int gameID)
+            throws IOException {
+        UserGameCommand command = new UserGameCommand(
+                UserGameCommand.CommandType.RESIGN,
+                authToken,
+                gameID);
+
+        webSocket.send(command);
     }
 
     private HttpResponse<String> sendRequest(HttpRequest request)
