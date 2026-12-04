@@ -83,7 +83,7 @@ public class Server {
         JoinGameHandler joinGameHandler = new JoinGameHandler(gameService);
 
         // WebSocket handler
-        WebSocketHandler webSocketHandler = new WebSocketHandler();
+        WebSocketHandler webSocketHandler = new WebSocketHandler(authDAO, gameDAO);
 
         // Clear Database
         javalin.delete("/db", clearHandler::clear);
