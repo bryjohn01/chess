@@ -23,6 +23,7 @@ import handler.CreateGameHandler;
 import handler.JoinGameHandler;
 import dataaccess.DataAccessException;
 import handler.WebSocketHandler;
+import java.time.Duration;
 
 public class Server {
 
@@ -108,6 +109,7 @@ public class Server {
 
         // WebSocket gameplay
         javalin.ws("/ws", ws -> {
+            ws.onConnect(ctx -> ctx.session.setIdleTimeout(Duration.ZERO));
             ws.onMessage(webSocketHandler::onMessage);
             ws.onClose(webSocketHandler::onClose);
         });

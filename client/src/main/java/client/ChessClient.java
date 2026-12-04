@@ -364,6 +364,24 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
+    private void leaveGame() {
+        try {
+            facade.leaveGame(
+                    currentUser.authToken(),
+                    currentGameID
+            );
+
+            currentGameID = null;
+            currentGame = null;
+            playerColor = null;
+
+            System.out.println("Successfully left the game.");
+
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
     private boolean isLoggedIn() {
         return currentUser != null;
     }
@@ -400,8 +418,8 @@ public class ChessClient implements ServerMessageObserver {
             case "help" -> System.out.println(
                     "Available commands: help, redraw, move, leave, resign, highlight"
             );
-
             case "redraw" -> redrawBoard();
+            case "leave" -> leaveGame();
 
             default -> System.out.println(
                     "Unknown gameplay command. Type 'help' for available commands."
