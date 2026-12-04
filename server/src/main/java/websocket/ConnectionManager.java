@@ -44,7 +44,7 @@ public class ConnectionManager {
         for (WsContext context : gameConnections) {
             if (!context.session.isOpen()) {
                 gameConnections.remove(context);
-            } else if (!context.equals(exclude)) {
+            } else if (exclude == null || !context.equals(exclude)) {
                 context.send(json);
             }
         }
