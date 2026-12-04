@@ -67,7 +67,7 @@ public class WebSocketHandler {
                     makeMove(ctx, auth, game, moveCommand);
                 }
                 case LEAVE -> leave(ctx, auth, game);
-                case RESIGN -> System.out.println("RESIGN received");
+                case RESIGN -> resign(ctx, auth, game);
             }
         } catch (com.google.gson.JsonParseException e) {
             sendError(ctx, "Invalid command format");
@@ -228,5 +228,29 @@ public class WebSocketHandler {
                 auth.username() + " left the game");
 
         connections.broadcast(game.gameID(), notification, ctx);
+    }
+
+    private void resign(WsMessageContext ctx, AuthData auth, GameData game)
+            throws DataAccessException {
+
+        ChessGame.TeamColor playerColor = getPlayerColor(auth, game);
+
+        if (playerColor == null) {
+            sendError(ctx, "Observers cannot resign");
+            return;
+        }
+
+        if (game.game().isGameOver()) {
+            sendError(ctx, "Game is already over");
+            return;
+        }
+
+        game.game().setGameOver(true);
+        gameDAO.updateGame(game);
+
+        NotificationMessage notification = new NotificationMessage(
+                auth.username() + " resigned. Game over!");
+
+        connections.broadcast(game.gameID(), notification, null);
     }
 }
