@@ -26,11 +26,23 @@ public class ChessBoardRenderer {
                 ChessPiece piece = board.getPiece(position);
 
                 String background = (row + col) % 2 == 0
-                        ? EscapeSequences.SET_BG_COLOR_DARK_GREY
-                        : EscapeSequences.SET_BG_COLOR_LIGHT_GREY;
+                        ? EscapeSequences.SET_BG_COLOR_OLIVE
+                        : EscapeSequences.SET_BG_COLOR_CREAM;
 
                 System.out.print(background);
-                System.out.print(piece == null ? EscapeSequences.EMPTY : getPieceSymbol(piece));
+
+                if (piece == null) {
+                    System.out.print(EscapeSequences.EMPTY);
+                } else {
+                    String foreground = piece.getTeamColor() == ChessGame.TeamColor.WHITE
+                            ? EscapeSequences.SET_TEXT_COLOR_WHITE
+                            : EscapeSequences.SET_TEXT_COLOR_BLACK;
+
+                    System.out.print(foreground);
+                    System.out.print(getPieceSymbol(piece));
+                }
+
+                System.out.print(EscapeSequences.RESET_TEXT_COLOR);
                 System.out.print(EscapeSequences.RESET_BG_COLOR);
             }
 

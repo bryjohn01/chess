@@ -46,13 +46,17 @@ public class EscapeSequences {
     public static final String SET_BG_COLOR_MAGENTA = SET_BG_COLOR + "5m";
     public static final String SET_BG_COLOR_WHITE = SET_BG_COLOR + "15m";
     public static final String RESET_BG_COLOR = UNICODE_ESCAPE + "[49m";
+    public static final String SET_BG_COLOR_TAN = SET_BG_COLOR + "137m";
+    public static final String SET_BG_COLOR_OLIVE = SET_BG_COLOR + "65m";
+    public static final String SET_BG_COLOR_SELECTED = SET_BG_COLOR + "220m";
+    public static final String SET_BG_COLOR_LEGAL_MOVE = SET_BG_COLOR + "75m";
 
-    public static final String WHITE_KING = " ♔ ";
-    public static final String WHITE_QUEEN = " ♕ ";
-    public static final String WHITE_BISHOP = " ♗ ";
-    public static final String WHITE_KNIGHT = " ♘ ";
-    public static final String WHITE_ROOK = " ♖ ";
-    public static final String WHITE_PAWN = " ♙ ";
+    public static final String WHITE_KING = " ♚ ";
+    public static final String WHITE_QUEEN = " ♛ ";
+    public static final String WHITE_BISHOP = " ♝ ";
+    public static final String WHITE_KNIGHT = " ♞ ";
+    public static final String WHITE_ROOK = " ♜ ";
+    public static final String WHITE_PAWN = " ♟ ";
     public static final String BLACK_KING = " ♚ ";
     public static final String BLACK_QUEEN = " ♛ ";
     public static final String BLACK_BISHOP = " ♝ ";
