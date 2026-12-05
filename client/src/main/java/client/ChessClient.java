@@ -442,6 +442,27 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
+    private void resignGame() {
+        if (playerColor == null) {
+            System.out.println("Observers cannot resign.");
+            return;
+        }
+
+        System.out.print("Are you sure you want to resign? (yes/no): ");
+        String confirmation = scanner.nextLine().trim();
+
+        if (!confirmation.equalsIgnoreCase("yes")) {
+            System.out.println("Resignation cancelled.");
+            return;
+        }
+
+        try {
+            facade.resignGame(currentUser.authToken(), currentGameID);
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
     private boolean isLoggedIn() {
         return currentUser != null;
     }
@@ -481,6 +502,7 @@ public class ChessClient implements ServerMessageObserver {
             case "redraw" -> redrawBoard();
             case "leave" -> leaveGame();
             case "move" -> makeMove();
+            case "resign" -> resignGame();
 
             default -> System.out.println(
                     "Unknown gameplay command. Type 'help' for available commands."
