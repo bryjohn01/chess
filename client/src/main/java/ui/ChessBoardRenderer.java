@@ -4,10 +4,17 @@ import chess.ChessBoard;
 import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
+import java.util.Set;
+import java.util.Collections;
 
 public class ChessBoardRenderer {
 
     public void drawBoard(ChessBoard board, ChessGame.TeamColor perspective) {
+        drawBoard(board, perspective, null, Collections.emptySet());
+    }
+
+    public void drawBoard(ChessBoard board, ChessGame.TeamColor perspective,
+                          ChessPosition selected, Set<ChessPosition> legalDestinations) {
         boolean whitePerspective = perspective == ChessGame.TeamColor.WHITE;
 
         int startRow = whitePerspective ? 8 : 1;
@@ -25,9 +32,8 @@ public class ChessBoardRenderer {
                 ChessPosition position = new ChessPosition(row, col);
                 ChessPiece piece = board.getPiece(position);
 
-                String background = (row + col) % 2 == 0
-                        ? EscapeSequences.SET_BG_COLOR_OLIVE
-                        : EscapeSequences.SET_BG_COLOR_TAN;
+                String background = getBackgroundColor(
+                        position, selected, legalDestinations);
 
                 System.out.print(background);
 
@@ -59,6 +65,22 @@ public class ChessBoardRenderer {
         }
 
         System.out.println();
+    }
+
+    private String getBackgroundColor(ChessPosition position,
+                                      ChessPosition selected,
+                                      Set<ChessPosition> legalDestinations) {
+        if (position.equals(selected)) {
+            return EscapeSequences.SET_BG_COLOR_SELECTED;
+        }
+
+        if (legalDestinations.contains(position)) {
+            return EscapeSequences.SET_BG_COLOR_LEGAL_MOVE;
+        }
+
+        return (position.getRow() + position.getColumn()) % 2 == 0
+                ? EscapeSequences.SET_BG_COLOR_OLIVE
+                : EscapeSequences.SET_BG_COLOR_TAN;
     }
 
     private String getPieceSymbol(ChessPiece piece) {

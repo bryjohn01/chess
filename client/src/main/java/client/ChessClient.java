@@ -15,6 +15,9 @@ import websocket.messages.ErrorMessage;
 import chess.ChessPosition;
 import chess.ChessMove;
 import chess.ChessPiece;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Set;
 
 public class ChessClient implements ServerMessageObserver {
 
@@ -463,6 +466,36 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
+    private void highlightLegalMoves() {
+        ChessGame game = currentGame;
+
+        if (game == null) {
+            System.out.println("Game state is not available yet.");
+            return;
+        }
+
+        System.out.print("Enter piece position (e.g., e2): ");
+        ChessPosition position = parsePosition(scanner.nextLine());
+
+        if (position == null) {
+            System.out.println("Invalid position.");
+            return;
+        }
+
+        if (game.getBoard().getPiece(position) == null) {
+            System.out.println("No piece at the selected position.");
+            return;
+        }
+
+        Set<ChessPosition> destinations = getLegalDestinations(game, position);
+
+        ChessGame.TeamColor perspective = playerColor == null
+                ? ChessGame.TeamColor.WHITE : playerColor;
+
+        new ChessBoardRenderer().drawBoard(
+                game.getBoard(), perspective, position, destinations);
+    }
+
     private boolean isLoggedIn() {
         return currentUser != null;
     }
@@ -503,6 +536,7 @@ public class ChessClient implements ServerMessageObserver {
             case "leave" -> leaveGame();
             case "move" -> makeMove();
             case "resign" -> resignGame();
+            case "highlight" -> highlightLegalMoves();
 
             default -> System.out.println(
                     "Unknown gameplay command. Type 'help' for available commands."
@@ -537,6 +571,20 @@ public class ChessClient implements ServerMessageObserver {
         int row = input.charAt(1) - '0';
 
         return new ChessPosition(row, col);
+    }
+
+    private Set<ChessPosition> getLegalDestinations(
+            ChessGame game, ChessPosition position) {
+        Set<ChessPosition> destinations = new HashSet<>();
+        Collection<ChessMove> moves = game.validMoves(position);
+
+        if (moves != null) {
+            for (ChessMove move : moves) {
+                destinations.add(move.getEndPosition());
+            }
+        }
+
+        return destinations;
     }
 
     private ChessPiece.PieceType choosePromotion() {
