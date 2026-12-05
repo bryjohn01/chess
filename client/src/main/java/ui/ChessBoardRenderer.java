@@ -27,7 +27,7 @@ public class ChessBoardRenderer {
 
                 String background = (row + col) % 2 == 0
                         ? EscapeSequences.SET_BG_COLOR_OLIVE
-                        : EscapeSequences.SET_BG_COLOR_CREAM;
+                        : EscapeSequences.SET_BG_COLOR_TAN;
 
                 System.out.print(background);
 

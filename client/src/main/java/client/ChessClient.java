@@ -12,6 +12,9 @@ import websocket.messages.ServerMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ErrorMessage;
+import chess.ChessPosition;
+import chess.ChessMove;
+import chess.ChessPiece;
 
 public class ChessClient implements ServerMessageObserver {
 
@@ -382,6 +385,63 @@ public class ChessClient implements ServerMessageObserver {
         }
     }
 
+    private void makeMove() {
+        if (playerColor == null) {
+            System.out.println("Observers cannot make moves.");
+            return;
+        }
+
+        if (currentGame == null) {
+            System.out.println("Game state is not available yet.");
+            return;
+        }
+
+        System.out.print("Enter starting position (e.g., e2): ");
+        ChessPosition start = parsePosition(scanner.nextLine());
+
+        if (start == null) {
+            System.out.println("Invalid starting position.");
+            return;
+        }
+
+        System.out.print("Enter ending position (e.g., e4): ");
+        ChessPosition end = parsePosition(scanner.nextLine());
+
+        if (end == null) {
+            System.out.println("Invalid ending position.");
+            return;
+        }
+
+        ChessPiece piece = currentGame.getBoard().getPiece(start);
+        ChessPiece.PieceType promotion = null;
+
+        if (piece != null && piece.getPieceType() == ChessPiece.PieceType.PAWN) {
+            int promotionRow = piece.getTeamColor() == ChessGame.TeamColor.WHITE
+                    ? 8 : 1;
+
+            if (end.getRow() == promotionRow) {
+                promotion = choosePromotion();
+
+                if (promotion == null) {
+                    System.out.println("Invalid promotion piece.");
+                    return;
+                }
+            }
+        }
+
+        ChessMove move = new ChessMove(start, end, promotion);
+
+        try {
+            facade.makeMove(
+                    currentUser.authToken(),
+                    currentGameID,
+                    move
+            );
+        } catch (Exception e) {
+            System.out.println(e.getMessage());
+        }
+    }
+
     private boolean isLoggedIn() {
         return currentUser != null;
     }
@@ -420,6 +480,7 @@ public class ChessClient implements ServerMessageObserver {
             );
             case "redraw" -> redrawBoard();
             case "leave" -> leaveGame();
+            case "move" -> makeMove();
 
             default -> System.out.println(
                     "Unknown gameplay command. Type 'help' for available commands."
@@ -441,5 +502,31 @@ public class ChessClient implements ServerMessageObserver {
 
         ChessBoardRenderer renderer = new ChessBoardRenderer();
         renderer.drawBoard(game.getBoard(), perspective);
+    }
+
+    private ChessPosition parsePosition(String input) {
+        input = input.trim().toLowerCase();
+
+        if (!input.matches("[a-h][1-8]")) {
+            return null;
+        }
+
+        int col = input.charAt(0) - 'a' + 1;
+        int row = input.charAt(1) - '0';
+
+        return new ChessPosition(row, col);
+    }
+
+    private ChessPiece.PieceType choosePromotion() {
+        System.out.print("Promote to (QUEEN/ROOK/BISHOP/KNIGHT): ");
+        String choice = scanner.nextLine().trim().toUpperCase();
+
+        return switch (choice) {
+            case "QUEEN" -> ChessPiece.PieceType.QUEEN;
+            case "ROOK" -> ChessPiece.PieceType.ROOK;
+            case "BISHOP" -> ChessPiece.PieceType.BISHOP;
+            case "KNIGHT" -> ChessPiece.PieceType.KNIGHT;
+            default -> null;
+        };
     }
 }
