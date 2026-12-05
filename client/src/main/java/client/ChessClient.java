@@ -36,17 +36,8 @@ public class ChessClient implements ServerMessageObserver {
         System.out.println("Type 'help' to see available commands.");
 
         while (running) {
-            String state;
 
-            if (isInGame()) {
-                state = "GAMEPLAY";
-            } else if (isLoggedIn()) {
-                state = "POSTLOGIN";
-            } else {
-                state = "PRELOGIN";
-            }
-
-            System.out.print("\n[" + state + "] >>> ");
+            printPrompt();
             String input = scanner.nextLine().trim().toLowerCase();
 
             if (isInGame()) {
@@ -150,6 +141,20 @@ public class ChessClient implements ServerMessageObserver {
                   register - Create a new account
                 """);
         }
+    }
+
+    private void showGameplayHelp() {
+        System.out.println("""
+            Available commands:
+              help      - Display available commands
+              redraw    - Redraw the chessboard
+              move      - Move a chess piece
+              leave     - Leave the current game
+              resign    - Resign from the current game
+              highlight - Highlight legal moves for a piece
+
+            Enter board positions using coordinates such as e2 or h8.
+            """);
     }
 
     private void register() {
@@ -504,20 +509,31 @@ public class ChessClient implements ServerMessageObserver {
         return currentGameID != null;
     }
 
+    private void printPrompt() {
+        String state;
+
+        if (isInGame()) {
+            state = "GAMEPLAY";
+        } else if (isLoggedIn()) {
+            state = "POSTLOGIN";
+        } else {
+            state = "PRELOGIN";
+        }
+
+        System.out.print("\n[" + state + "] >>> ");
+    }
+
     @Override
     public void notify(ServerMessage message) {
         switch (message.getServerMessageType()) {
             case LOAD_GAME -> {
                 LoadGameMessage loadGame = (LoadGameMessage) message;
                 currentGame = loadGame.getGame();
-
                 System.out.println();
                 redrawBoard();
-                System.out.print("\n[GAMEPLAY] >>> ");
             }
             case NOTIFICATION -> {
-                NotificationMessage notification =
-                        (NotificationMessage) message;
+                NotificationMessage notification = (NotificationMessage) message;
                 System.out.println("\n" + notification.getMessage());
             }
             case ERROR -> {
@@ -525,13 +541,15 @@ public class ChessClient implements ServerMessageObserver {
                 System.out.println("\n" + error.getErrorMessage());
             }
         }
+
+        if (isInGame()) {
+            printPrompt();
+        }
     }
 
     private void handleGameplayCommand(String input) {
         switch (input) {
-            case "help" -> System.out.println(
-                    "Available commands: help, redraw, move, leave, resign, highlight"
-            );
+            case "help" -> showGameplayHelp();
             case "redraw" -> redrawBoard();
             case "leave" -> leaveGame();
             case "move" -> makeMove();
